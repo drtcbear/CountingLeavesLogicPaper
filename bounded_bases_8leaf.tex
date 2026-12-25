@@ -1,0 +1,148 @@
+% REVISED VERSION - 8-leaf basis
+\documentclass[manuscript]{BSLstyle}
+
+\usepackage{booktabs}
+
+\protected\def\comb#1{\mathbf{#1}}
+\newcommand{\whstep}{\rightarrow_{\mathrm{wh}}}
+
+\AuthorEmail{Thomas Cox}{nurse.statistician@yahoo.com}{100}
+\Affiliation{Independent Researcher}{}{}{Gainesville, Florida, USA}{1}
+
+\Funding{Not applicable.}
+\Conflict{None.}
+\Ethics{The Author assures of no violations of publication ethics and takes full responsibility for the content of the publication.}
+\UseOfGAI{Claude (Anthropic) was used to review the manuscript, to draft and revise text and \LaTeX, and to write and run extensions of the Python verification program, including the exhaustive search that found the generator $\comb{X}_8$, in order to check and extend the computations. [AUTHOR: name any other tool used and state the verification you have carried out.]}
+
+\Title[Bounded One-Point Bases over SK and BCKW]{Bounded One-Point Bases: \\ Weak-Head Recovery Costs over $\comb{SK}$ and $\comb{BCKW}$}
+
+\begin{document}
+
+\begin{abstract}
+A one-point basis is usually compared by leaf size alone. We add operational measures: the number of weak-head contractions that application trees in a single generator $\comb{X}$ need to recover $\comb{K}$ and $\comb{S}$ on generic arguments, together with the sizes of those trees. An exhaustive search finds that $\comb{S}(\comb{S}\comb{S}(\comb{K}(\comb{K}\comb{K})))(\comb{K}\comb{S})$, with $8$ leaves, is a one-point basis over $\comb{SK}$. It recovers $\comb{K}$ in $27$ steps and $\comb{S}$ in $32$, and improves on the $9$-leaf encoding of Iota in size and in both step counts. Within recovery trees of at most $5$ $\comb{X}$-leaves and $100$ steps, no smaller $\comb{SK}$ term is a basis. We compare it with further $\comb{SK}$ generators, including Fokker's, and with two $\comb{BCKW}$ generators, and show that the recovery trees used for these comparisons have the fewest possible leaves. All counts are reproduced by the accompanying program.
+\end{abstract}
+
+\begin{keywords}
+combinatory logic, one-point basis, weak-head reduction, Pareto frontier, bounded search
+\end{keywords}
+
+\begin{msc}[2020]
+03B40, 68Q42
+\end{msc}
+
+\section{Introduction}
+
+That $\comb{S}$ and $\comb{K}$ suffice, and that a single combinator can suffice, are classical \cite{Fokker1992,HindleySeldin2008}. Statman has studied the basis problem for translating $\lambda$-terms into combinators \cite{Statman1986}, combinators that cannot exist, among them certain kinds of universal generator \cite{Statman1993}, and finite generation and presentation problems \cite{Statman2022}. We ask what a one-point basis costs to use. Iota, $\lambda f.\, f\comb{S}\comb{K}$, is a well-known small generator \cite{Barker2001}, and it has been observed that Fokker's slightly larger $\lambda f.\, f\comb{S}(\lambda xyz.\, x)$ recovers $\comb{S}$ and $\comb{K}$ with fewer applications \cite{Stay2005}. We make such comparisons exact and reproducible, and give an $\comb{SK}$ term smaller than the direct encoding of Iota that computes the same function.
+
+\section{Definitions}\label{sec:defs}
+
+Primitives and arities: $\comb{K}, \comb{W}$ have arity $2$; $\comb{S}, \comb{B}, \comb{C}$ have arity $3$, with
+\begin{equation}\begin{gathered}
+\comb{K}xy = x, \quad \comb{S}xyz = xz(yz), \quad \comb{B}xyz = x(yz), \\ \comb{C}xyz = xzy, \quad \comb{W}xy = xyy.
+\end{gathered}\end{equation}
+Application associates to the left. Leaf size $|M|$ counts primitive and variable leaves. A term is in \emph{weak-head normal form} (WHNF) when its spine head is a variable or an under-applied primitive. One weak-head step contracts a saturated head primitive, leaving arguments unevaluated. $M \whstep^{(d)} N$ means $N$ is the WHNF reached in exactly $d$ such steps. The strategy is deterministic, so $d$ is unique when it exists.
+
+\begin{definition}[Bounded recovery]
+$\comb{X}$ is a \emph{$d$-bounded one-point generator} if there are application trees $T_{\comb{K}}, T_{\comb{S}}$ built from $\comb{X}$ alone with $T_{\comb{K}} \, x \, y \whstep^{(d_1)} x$ and $T_{\comb{S}} \, x \, y \, z \whstep^{(d_2)} (xz)(yz)$ for distinct generic variables $x, y, z$, where $d_1 \le d$ and $d_2 \le d$. We report the exact pair $(d_1, d_2)$, the leaf size $|\comb{X}|$, and the recovery-tree sizes $|T_{\comb{K}}|_{\comb{X}}, |T_{\comb{S}}|_{\comb{X}}$ (numbers of $\comb{X}$-leaves). Recovery-tree size is reported because evaluation cost alone would let work be hidden inside a large recovery tree. \end{definition}
+
+Weak-head reduction is closed under substitution: if $M$ contracts to $N$ in one step, then $M[P/x]$ contracts to $N[P/x]$. It is therefore enough to test recovery on variables. Step counts need not add inside larger terms, because unevaluated arguments may be copied and then reduced more than once.
+
+\begin{remark}[Selector notation]
+Selector notation $\comb{X} = \lambda x.\, x A_1 \cdots A_k$ is extensional: it does not mean $\comb{X}\, a$ weak-head reduces syntactically to $a A_1 \cdots A_k$, since reduction stops once the head is the variable $a$. Step counts below are always syntactic weak-head counts on generic arguments.
+\end{remark}
+
+\section{Necessary conditions}
+
+\begin{lemma}[Erasure]
+No application tree in a $\comb{K}$-free generator $\comb{X}$, over $\comb{SK}$ or $\comb{BCKW}$, recovers $\comb{K}$.
+\end{lemma}
+
+\begin{proof}
+Every contraction by $\comb{S}$, $\comb{B}$, $\comb{C}$ or $\comb{W}$ keeps at least one occurrence of each of its arguments. Hence a variable $y$ that occurs in $T\,x\,y$ occurs in every reduct, so no reduct equals $x$.
+\end{proof}
+
+\begin{lemma}[Duplication]
+No application tree in a generator built from $\comb{B}$, $\comb{C}$ and $\comb{K}$ recovers $\comb{S}$.
+\end{lemma}
+
+\begin{proof}
+No contraction by $\comb{B}$, $\comb{C}$ or $\comb{K}$ duplicates an argument. Hence $z$ occurs at most once in any reduct of $T\,x\,y\,z$, whereas it occurs twice in $xz(yz)$.
+\end{proof}
+
+\section{Generators and exact counts}
+
+Let $\comb{S}_{\comb{BCKW}} = \comb{B}(\comb{B}\comb{W})(\comb{B}\comb{B}\comb{C})$. It has $6$ leaves and satisfies
+\[\comb{S}_{\comb{BCKW}} \, x \, y \, z \whstep^{(6)} xz(yz).\] In $\comb{SK}$ terms, $\comb{I}$ abbreviates $\comb{S}\comb{K}\comb{K}$, and its leaves are counted.
+
+\begin{theorem}\label{thm:counts}
+The following generators recover $\comb{K}$ and $\comb{S}$ with the counts shown in \Cref{tab:frontier}. Here $\comb{X}$ stands for the generator named in each item.
+\begin{enumerate}
+    \item $\comb{X}_8 = \comb{S}(\comb{S}\comb{S}(\comb{K}(\comb{K}\comb{K})))(\comb{K}\comb{S})$, extensionally $\lambda x.\, x\comb{S}\comb{K}$:\newline
+    $T_{\comb{K}} = \comb{X}(\comb{X}(\comb{X}\comb{X}))$, $T_{\comb{S}} = \comb{X}(\comb{X}(\comb{X}(\comb{X}\comb{X})))$.
+    \item Iota \cite{Barker2001}, $\comb{X}_{\mathrm{I}} = \comb{S}(\comb{S}\comb{I}(\comb{K}\comb{S}))(\comb{K}\comb{K})$, extensionally $\lambda x.\, x\comb{S}\comb{K}$:
+    the same trees as for $\comb{X}_8$.
+    \item Fokker \cite{Fokker1992}, $\comb{X}_{\mathrm{F}} = \comb{S}(\comb{S}\comb{I}(\comb{K}\comb{S}))(\comb{K}(\comb{S}(\comb{K}\comb{K})\comb{K}))$,\newline extensionally $\lambda x.\, x\comb{S}(\lambda abc.\, a)$:\newline
+    $T_{\comb{K}} = \comb{X}\comb{X}$, $T_{\comb{S}} = \comb{X}(\comb{X}\comb{X})$.
+    \item $\comb{X}_{\mathrm{KSK}} = \comb{S}(\comb{S}(\comb{S}\comb{I}(\comb{K}\comb{K}))(\comb{K}\comb{S}))(\comb{K}\comb{K})$, extensionally $\lambda x.\, x\comb{K}\comb{S}\comb{K}$:\newline
+    $T_{\comb{K}} = \comb{X}\comb{X}\comb{X}$, $T_{\comb{S}} = \comb{X}(\comb{X}\comb{X})$.
+    \item $\comb{X}_{\mathrm{S}} = \comb{S}(\comb{S}\comb{I}(\comb{K}\comb{S}))(\comb{K}(\comb{K}\comb{K}))$, extensionally $\lambda x.\, x\comb{S}(\comb{K}\comb{K})$:\newline
+    $T_{\comb{K}} = \comb{X}(\comb{X}(\comb{X}\comb{X}\comb{X}\comb{X}))$, $T_{\comb{S}} = \comb{X}(\comb{X}\comb{X})\comb{X}$.
+    \item $\comb{X}_2 = \comb{C}(\comb{C}(\comb{W}\comb{K})\comb{S}_{\comb{BCKW}})\comb{K}$, extensionally $\lambda x.\, x\,\comb{S}_{\comb{BCKW}}\,\comb{K}$:\newline
+    $T_{\comb{K}} = \comb{X}(\comb{X}(\comb{X}\comb{X}))$, $T_{\comb{S}} = \comb{X}(\comb{X}(\comb{X}(\comb{X}\comb{X})))$.
+    \item $\comb{X}_3 = \comb{C}(\comb{C}(\comb{C}(\comb{W}\comb{K})\comb{K})\comb{S}_{\comb{BCKW}})\comb{K}$, extensionally $\lambda x.\, x\,\comb{K}\,\comb{S}_{\comb{BCKW}}\,\comb{K}$:\newline
+    $T_{\comb{K}} = \comb{X}\comb{X}\comb{X}$, $T_{\comb{S}} = \comb{X}(\comb{X}\comb{X})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[ht]
+\centering
+\caption{Leaf sizes, recovery-tree sizes and weak-head step counts.}
+\label{tab:frontier}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Generator} & $|\comb{X}|$ & $|T_{\comb{K}}|_{\comb{X}}$ & $\comb{K}$ steps & $|T_{\comb{S}}|_{\comb{X}}$ & $\comb{S}$ steps \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Over $\comb{SK}$}} \\
+$\comb{X}_8$ & 8 & 4 & 27 & 5 & 32 \\
+$\comb{X}_{\mathrm{I}}$ (Iota) & 9 & 4 & 28 & 5 & 34 \\
+$\comb{X}_{\mathrm{S}}$ & 10 & 6 & 36 & 4 & 24 \\
+$\comb{X}_{\mathrm{F}}$ (Fokker) & 12 & 2 & 17 & 3 & 23 \\
+$\comb{X}_{\mathrm{KSK}}$ & 12 & 3 & 18 & 3 & 25 \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Over $\comb{BCKW}$}} \\
+$\comb{X}_2$ & 11 & 4 & 37 & 5 & 47 \\
+$\comb{X}_3$ & 13 & 3 & 14 & 3 & 25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Minimal recovery trees]\label{prop:min}
+For each generator in \Cref{thm:counts}, no application tree with fewer $\comb{X}$-leaves than the displayed $T_{\comb{K}}$ (respectively $T_{\comb{S}}$) recovers $\comb{K}$ (respectively $\comb{S}$).
+\end{proposition}
+
+\begin{proof}
+There are finitely many smaller trees. Each, applied to the generic variables, reaches a weak-head normal form other than the target. Since reduction is deterministic, none recovers the combinator in any number of steps. The check is carried out by the verification program.
+\end{proof}
+
+Minimal size does not mean fewest steps: the $7$-leaf tree $\comb{X}(\comb{X}\comb{X}\comb{X}\comb{X})\comb{X}\comb{X}$ over $\comb{X}_{\mathrm{S}}$ recovers $\comb{K}$ in $32$ steps rather than $36$.
+
+\begin{proposition}[Bounded search, computational]\label{prop:search}
+Among the $129958$ closed $\comb{SK}$ terms of at most $8$ leaves, exactly one, $\comb{X}_8$, recovers both $\comb{K}$ and $\comb{S}$ using recovery trees of at most $5$ $\comb{X}$-leaves within $100$ weak-head steps each.
+\end{proposition}
+
+\begin{proof}
+Exhaustive enumeration by \texttt{counting\_programV2.py --search}. Of the reductions examined, $454464$ were stopped by the step limit. The result therefore does not exclude a basis of at most $8$ leaves that needs larger trees or longer reductions.
+\end{proof}
+
+\section{Discussion}
+Each signature is compared separately, since leaves and contraction steps of $\comb{B}$, $\comb{C}$ and $\comb{W}$ are not commensurable with those of $\comb{S}$ and $\comb{K}$. Over $\comb{SK}$, with all five measures to be minimized, the Pareto frontier consists of $\comb{X}_8$, $\comb{X}_{\mathrm{S}}$ and $\comb{X}_{\mathrm{F}}$. $\comb{X}_8$ is the smallest; $\comb{X}_{\mathrm{F}}$ has the smallest recovery trees and the fewest steps; $\comb{X}_{\mathrm{S}}$ lies between them in size and needs only one step more than $\comb{X}_{\mathrm{F}}$ for $\comb{S}$. Iota is dominated by $\comb{X}_8$, and $\comb{X}_{\mathrm{KSK}}$ by $\comb{X}_{\mathrm{F}}$. Over $\comb{BCKW}$, neither generator dominates: $\comb{X}_2$ is smaller, and $\comb{X}_3$ is better on the other four measures.
+
+Open problems: (i) decide, without bounds on trees or steps, whether an $\comb{SK}$ one-point basis with at most $7$ leaves exists; (ii) decide whether $\comb{X}_8$ is the only one with $8$ leaves; (iii) reformulate the target for affine and linear bases such as $\comb{BCK}$ and $\comb{BCI}$, where $\comb{S}$ is unavailable and completeness must be stated relative to the corresponding $\lambda$-calculus.
+
+\appendix
+\section{Verification program}
+The script \texttt{counting\_programV2.py} (Python~3, no external dependencies) implements the five contraction rules of \Cref{sec:defs}. Running \texttt{python3 counting\_programV2.py} verifies the counts in \Cref{thm:counts}; \texttt{--search} carries out the search of \Cref{prop:search}; \texttt{--all} also checks \Cref{prop:min} and prints a trace; and \texttt{--trace XF K} prints a single trace. Output other than single traces is saved in \texttt{counting\_program\_output.txt}.
+\bibliographystyle{BSLbibstyle}
+\bibliography{statman_bases}
+\end{document}
